@@ -515,7 +515,7 @@
 
   <!-- 匿名聊天室（隨機變成 67 或 黃聖德，全班即時同步） -->
   <div class="chat-section">
-    <div class="chat-title">💬 匿名意見聊天室（歡迎暢所欲言）</div>
+    <div class="chat-title">💬 歡迎提供意見和聊天(禁止刷黃聖德和67。</div>
     <div id="chat-box" class="chat-box"></div>
     <div class="chat-input-row">
       <input id="chat-input" class="chat-input" type="text" placeholder="輸入你想說的話..." autocomplete="off">
@@ -636,7 +636,7 @@
         const topMs = msArr.slice(0, 5);
         const msEl = document.getElementById('lb-ms');
         if (topMs.length === 0) {
-          msEl.innerHTML = '<li class="lb-empty">目前還沒人破關，快搶頭香！</li>';
+          msEl.innerHTML = '<li class="lb-empty">你贏黃聖德了,紀錄分數！</li>';
         } else {
           msEl.innerHTML = topMs.map((item, i) => `
             <li class="lb-item">
@@ -653,7 +653,7 @@
         const topG = gArr.slice(0, 5);
         const gEl = document.getElementById('lb-2048');
         if (topG.length === 0) {
-          gEl.innerHTML = '<li class="lb-empty">目前還沒有紀錄，快來挑戰！</li>';
+          gEl.innerHTML = '<li class="lb-empty">挑戰黃聖德</li>';
         } else {
           gEl.innerHTML = topG.map((item, i) => `
             <li class="lb-item">
