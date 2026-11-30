@@ -58,11 +58,11 @@
       opacity: 0.9;
     }
 
-    /* 踩地雷區塊樣式 */
+    /* 井字棋區塊樣式 */
     .game-section {
       margin: 45px auto 20px;
       padding: 20px;
-      max-width: 360px;
+      max-width: 320px;
       background-color: #f8f9fa;
       border: 1px solid #dddddd;
       border-radius: 8px;
@@ -76,14 +76,12 @@
     }
     .game-controls {
       display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 12px;
-      font-size: 0.95rem;
-      font-weight: bold;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 14px;
     }
     .game-btn {
-      padding: 5px 12px;
+      padding: 6px 12px;
       font-size: 0.85rem;
       border: 1px solid #bbbbbb;
       border-radius: 4px;
@@ -93,54 +91,55 @@
     .game-btn:hover {
       background-color: #eeeeee;
     }
-    .game-btn.flag-active {
-      background-color: #ffe0e0;
-      border-color: #ff6b6b;
-      color: #c92a2a;
+    .game-btn.active {
+      background-color: #00569c;
+      color: #ffffff;
+      border-color: #00569c;
     }
-    .board {
+    .ttt-board {
       display: grid;
-      grid-template-columns: repeat(9, 32px);
-      grid-template-rows: repeat(9, 32px);
-      gap: 2px;
+      grid-template-columns: repeat(3, 82px);
+      grid-template-rows: repeat(3, 82px);
+      gap: 6px;
       justify-content: center;
-      background-color: #999999;
-      padding: 4px;
-      border-radius: 4px;
+      margin: 0 auto;
       user-select: none;
     }
-    .cell {
-      width: 32px;
-      height: 32px;
-      background-color: #d0d7de;
+    .ttt-cell {
+      width: 82px;
+      height: 82px;
+      background-color: #ffffff;
+      border: 2px solid #cbd5e1;
+      border-radius: 6px;
       display: flex;
       align-items: center;
       justify-content: center;
+      font-size: 2.2rem;
       font-weight: bold;
-      font-size: 0.95rem;
       cursor: pointer;
-      border-radius: 2px;
+      transition: background-color 0.15s;
     }
-    .cell:hover:not(.revealed) {
-      background-color: #bcc5ce;
+    .ttt-cell:hover:not(.taken) {
+      background-color: #f1f5f9;
     }
-    .cell.revealed {
-      background-color: #ffffff;
+    .ttt-cell.taken {
       cursor: default;
     }
-    .cell.mine {
-      background-color: #ff6b6b;
+    .ttt-cell.player {
+      color: #00569c;
     }
-    .c1 { color: #00569c; }
-    .c2 { color: #2b8a3e; }
-    .c3 { color: #c92a2a; }
-    .c4 { color: #5f3dc4; }
-    .c5 { color: #d9480f; }
-    #game-status {
-      margin-top: 10px;
-      font-size: 0.9rem;
-      font-weight: 500;
-      min-height: 1.2em;
+    .ttt-cell.ai {
+      color: #c92a2a;
+    }
+    .ttt-cell.win {
+      background-color: #ffe3e3;
+      border-color: #ff6b6b;
+    }
+    #ttt-status {
+      margin-top: 14px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      min-height: 1.4em;
       color: #333333;
     }
 
@@ -176,16 +175,15 @@
     <a href="相序組抗1.pdf" class="btn">相序阻抗</a>
   </div>
 
-  <!-- 內嵌踩地雷小遊戲 -->
+  <!-- 內嵌不敗井字棋 AI -->
   <div class="game-section">
-    <div class="game-title">和非洲同款踩地雷</div>
+    <div class="game-title">挑戰不敗井字棋 AI（你贏不了的）</div>
     <div class="game-controls">
-      <span>💣 剩餘：<span id="mine-count">10</span></span>
-      <button id="mode-btn" class="game-btn" onclick="toggleFlagMode()">模式：⛏️ 挖開</button>
-      <button class="game-btn" onclick="initGame()">🔄 重來</button>
+      <button id="btn-first" class="game-btn active" onclick="startTTT(true)">我先攻 (O)</button>
+      <button id="btn-second" class="game-btn" onclick="startTTT(false)">AI 先攻 (X)</button>
     </div>
-    <div id="board" class="board"></div>
-    <div id="game-status">電腦可右鍵插旗，手機可切換插旗模式</div>
+    <div id="ttt-board" class="ttt-board"></div>
+    <div id="ttt-status">輪到你了，請點選格子</div>
   </div>
 
   <p class="footer-note">
@@ -202,141 +200,144 @@
   </div>
 
   <script>
-    const rows = 9, cols = 9, totalMines = 10;
-    let board = [], gameOver = false, flagMode = false, flagsPlaced = 0;
+    let tttBoard = Array(9).fill('');
+    let tttOver = false;
+    const HUMAN = 'O';
+    const AI = 'X';
+    const winLines = [
+      [0, 1, 2], [3, 4, 5], [6, 7, 8],
+      [0, 3, 6], [1, 4, 7], [2, 5, 8],
+      [0, 4, 8], [2, 4, 6]
+    ];
 
-    function toggleFlagMode() {
-      flagMode = !flagMode;
-      const btn = document.getElementById('mode-btn');
-      if (flagMode) {
-        btn.textContent = '模式：🚩 插旗';
-        btn.classList.add('flag-active');
+    function startTTT(humanFirst) {
+      tttBoard = Array(9).fill('');
+      tttOver = false;
+      document.getElementById('btn-first').classList.toggle('active', humanFirst);
+      document.getElementById('btn-second').classList.toggle('active', !humanFirst);
+      renderTTT();
+
+      if (humanFirst) {
+        document.getElementById('ttt-status').textContent = '輪到你了 (O)，頂多只能平手喔';
       } else {
-        btn.textContent = '模式：⛏️ 挖開';
-        btn.classList.remove('flag-active');
+        document.getElementById('ttt-status').textContent = 'AI 思考中...';
+        // AI 先攻固定佔角或中心，首步隨機挑一個最佳位置增加變化
+        const bestStarts = [0, 2, 4, 6, 8];
+        const firstMove = bestStarts[Math.floor(Math.random() * bestStarts.length)];
+        tttBoard[firstMove] = AI;
+        renderTTT();
+        document.getElementById('ttt-status').textContent = 'AI 已下子 (X)，輪到你了 (O)';
       }
     }
 
-    function initGame() {
-      board = [];
-      gameOver = false;
-      flagsPlaced = 0;
-      document.getElementById('mine-count').textContent = totalMines;
-      document.getElementById('game-status').textContent = '電腦可右鍵插旗，手機可切換插旗模式';
-      const boardEl = document.getElementById('board');
+    function renderTTT(winCombo = []) {
+      const boardEl = document.getElementById('ttt-board');
       boardEl.innerHTML = '';
-
-      for (let r = 0; r < rows; r++) {
-        board[r] = [];
-        for (let c = 0; c < cols; c++) {
-          const cellEl = document.createElement('div');
-          cellEl.className = 'cell';
-          cellEl.addEventListener('click', () => handleCellClick(r, c));
-          cellEl.addEventListener('contextmenu', (e) => {
-            e.preventDefault();
-            toggleFlag(r, c);
-          });
-          boardEl.appendChild(cellEl);
-          board[r][c] = { mine: false, revealed: false, flagged: false, count: 0, el: cellEl };
+      tttBoard.forEach((val, idx) => {
+        const cell = document.createElement('div');
+        cell.className = 'ttt-cell';
+        if (val) {
+          cell.textContent = val;
+          cell.classList.add('taken', val === HUMAN ? 'player' : 'ai');
         }
+        if (winCombo.includes(idx)) {
+          cell.classList.add('win');
+        }
+        cell.addEventListener('click', () => humanMove(idx));
+        boardEl.appendChild(cell);
+      });
+    }
+
+    function humanMove(idx) {
+      if (tttOver || tttBoard[idx] !== '') return;
+      tttBoard[idx] = HUMAN;
+      if (checkEndState()) return;
+
+      const bestIdx = getBestMove();
+      if (bestIdx !== -1) {
+        tttBoard[bestIdx] = AI;
       }
-
-      let placed = 0;
-      while (placed < totalMines) {
-        let r = Math.floor(Math.random() * rows);
-        let c = Math.floor(Math.random() * cols);
-        if (!board[r][c].mine) {
-          board[r][c].mine = true;
-          placed++;
-        }
-      }
-
-      for (let r = 0; r < rows; r++) {
-        for (let c = 0; c < cols; c++) {
-          if (board[r][c].mine) continue;
-          let count = 0;
-          for (let dr = -1; dr <= 1; dr++) {
-            for (let dc = -1; dc <= 1; dc++) {
-              let nr = r + dr, nc = c + dc;
-              if (nr >= 0 && nr < rows && nc >= 0 && nc < cols && board[nr][nc].mine) count++;
-            }
-          }
-          board[r][c].count = count;
-        }
+      if (!checkEndState()) {
+        document.getElementById('ttt-status').textContent = '輪到你了 (O)';
       }
     }
 
-    function handleCellClick(r, c) {
-      if (gameOver) return;
-      if (flagMode) {
-        toggleFlag(r, c);
+    function checkEndState() {
+      const result = evaluateBoard(tttBoard);
+      if (result.winner) {
+        tttOver = true;
+        renderTTT(result.combo);
+        document.getElementById('ttt-status').textContent =
+          result.winner === AI ? '💀 你輸了！說了你贏不了 AI 的' : '🎉 居然贏了？！（不可能）';
+        return true;
+      }
+      if (!tttBoard.includes('')) {
+        tttOver = true;
+        renderTTT();
+        document.getElementById('ttt-status').textContent = '🤝 平手！這已經是人類的極限了';
+        return true;
+      }
+      renderTTT();
+      return false;
+    }
+
+    function evaluateBoard(b) {
+      for (let combo of winLines) {
+        const [a, c, d] = combo;
+        if (b[a] && b[a] === b[c] && b[a] === b[d]) {
+          return { winner: b[a], combo };
+        }
+      }
+      return { winner: null, combo: [] };
+    }
+
+    function getBestMove() {
+      let bestScore = -Infinity;
+      let move = -1;
+      for (let i = 0; i < 9; i++) {
+        if (tttBoard[i] === '') {
+          tttBoard[i] = AI;
+          let score = minimax(tttBoard, 0, false);
+          tttBoard[i] = '';
+          if (score > bestScore) {
+            bestScore = score;
+            move = i;
+          }
+        }
+      }
+      return move;
+    }
+
+    function minimax(b, depth, isMaximizing) {
+      const res = evaluateBoard(b);
+      if (res.winner === AI) return 10 - depth;
+      if (res.winner === HUMAN) return depth - 10;
+      if (!b.includes('')) return 0;
+
+      if (isMaximizing) {
+        let best = -Infinity;
+        for (let i = 0; i < 9; i++) {
+          if (b[i] === '') {
+            b[i] = AI;
+            best = Math.max(best, minimax(b, depth + 1, false));
+            b[i] = '';
+          }
+        }
+        return best;
       } else {
-        revealCell(r, c);
-      }
-    }
-
-    function toggleFlag(r, c) {
-      if (gameOver || board[r][c].revealed) return;
-      const cell = board[r][c];
-      cell.flagged = !cell.flagged;
-      cell.el.textContent = cell.flagged ? '🚩' : '';
-      flagsPlaced += cell.flagged ? 1 : -1;
-      document.getElementById('mine-count').textContent = totalMines - flagsPlaced;
-    }
-
-    function revealCell(r, c) {
-      if (r < 0 || r >= rows || c < 0 || c >= cols) return;
-      const cell = board[r][c];
-      if (cell.revealed || cell.flagged) return;
-
-      cell.revealed = true;
-      cell.el.classList.add('revealed');
-
-      if (cell.mine) {
-        cell.el.classList.add('mine');
-        cell.el.textContent = '💥';
-        endGame(false);
-        return;
-      }
-
-      if (cell.count > 0) {
-        cell.el.textContent = cell.count;
-        cell.el.classList.add('c' + cell.count);
-      } else {
-        for (let dr = -1; dr <= 1; dr++) {
-          for (let dc = -1; dc <= 1; dc++) {
-            revealCell(r + dr, c + dc);
+        let best = Infinity;
+        for (let i = 0; i < 9; i++) {
+          if (b[i] === '') {
+            b[i] = HUMAN;
+            best = Math.min(best, minimax(b, depth + 1, true));
+            b[i] = '';
           }
         }
-      }
-      checkWin();
-    }
-
-    function checkWin() {
-      let unrevealedSafe = 0;
-      for (let r = 0; r < rows; r++) {
-        for (let c = 0; c < cols; c++) {
-          if (!board[r][c].mine && !board[r][c].revealed) unrevealedSafe++;
-        }
-      }
-      if (unrevealedSafe === 0) endGame(true);
-    }
-
-    function endGame(won) {
-      gameOver = true;
-      document.getElementById('game-status').textContent = won ? '🎉 玩什麼趕快回去讀' : '💥 回去讀電力系統';
-      if (!won) {
-        for (let r = 0; r < rows; r++) {
-          for (let c = 0; c < cols; c++) {
-            if (board[r][c].mine && !board[r][c].revealed) {
-              board[r][c].el.textContent = '💣';
-            }
-          }
-        }
+        return best;
       }
     }
 
-    initGame();
+    startTTT(true);
   </script>
 
 </body>
