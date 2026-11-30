@@ -33,8 +33,9 @@
     }
     .timer-area {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       font-size: 0.92rem;
     }
     .timer-badge {
@@ -55,16 +56,22 @@
       background-color: #facc15;
     }
     .action-btn {
-      padding: 5px 12px;
+      padding: 6px 12px;
       font-size: 0.85rem;
       background-color: #ffffff;
       color: #00569c;
       text-decoration: none;
+      border: none;
       border-radius: 4px;
       font-weight: 600;
+      cursor: pointer;
     }
     .action-btn:hover {
       opacity: 0.9;
+    }
+    .submit-btn {
+      background-color: #facc15;
+      color: #1e293b;
     }
     .pdf-frame {
       flex: 1;
@@ -81,8 +88,9 @@
     <div class="timer-area">
       <div class="timer-badge">
         <span id="status-dot" class="status-dot"></span>
-        <span id="status-label">閱讀中</span> ｜ 本次：<span id="session-time">00:00</span> ｜ 累計：<span id="total-time">00:00</span>
+        <span id="status-label">閱讀中</span> ｜ 本次閱讀：<span id="session-time">00:00</span>
       </div>
+      <button id="submit-btn" class="action-btn submit-btn" onclick="uploadReadTime()">📤 登錄閱讀時間上榜</button>
       <a id="direct-link" href="#" target="_blank" class="action-btn">直接開啟原檔</a>
     </div>
   </div>
@@ -90,6 +98,7 @@
   <iframe id="pdf-frame" class="pdf-frame"></iframe>
 
   <script>
+    const FIREBASE_DB_URL = "https://eps-chat-50d94-default-rtdb.asia-southeast1.firebasedatabase.app";
     const params = new URLSearchParams(window.location.search);
     const file = params.get('file') || '';
     const title = params.get('title') || file;
@@ -102,9 +111,13 @@
       document.getElementById('direct-link').href = file;
     }
 
-    const storageKey = 'eps_read_sec_' + file;
-    let totalSeconds = parseInt(localStorage.getItem(storageKey) || '0', 10);
+    // 每次打開都從 0 重置計算
     let sessionSeconds = 0;
+    let uploadedSeconds = 0;
+
+    function sanitizeKey(name) {
+      return name.replace(/[.#$\[\]\/]/g, '_');
+    }
 
     function formatTime(sec) {
       const h = Math.floor(sec / 3600);
@@ -116,12 +129,11 @@
 
     function updateDisplay() {
       document.getElementById('session-time').textContent = formatTime(sessionSeconds);
-      document.getElementById('total-time').textContent = formatTime(totalSeconds);
     }
 
     updateDisplay();
 
-    // 每秒計時，切去其他分頁或縮小視窗會自動暫停防掛機
+    // 每秒計時，切走分頁會自動暫停防掛機
     setInterval(() => {
       const dot = document.getElementById('status-dot');
       const label = document.getElementById('status-label');
@@ -133,10 +145,48 @@
       dot.classList.remove('paused');
       label.textContent = '閱讀中';
       sessionSeconds++;
-      totalSeconds++;
-      localStorage.setItem(storageKey, String(totalSeconds));
       updateDisplay();
     }, 1000);
+
+    async function uploadReadTime() {
+      const unlogged = sessionSeconds - uploadedSeconds;
+      if (unlogged < 5) {
+        alert('認真看講義 :3');
+        return;
+      }
+
+      const savedName = localStorage.getItem('eps_player_name') || '';
+      const inputName = prompt(`這次新讀了 ${formatTime(unlogged)}！\n請輸入你的名字，把閱讀時間累加進排行榜：`, savedName);
+      if (!inputName || !inputName.trim()) return;
+
+      const cleanName = inputName.trim().slice(0, 16);
+      localStorage.setItem('eps_player_name', cleanName);
+      const key = sanitizeKey(cleanName);
+      const btn = document.getElementById('submit-btn');
+      btn.disabled = true;
+      btn.textContent = '上傳中...';
+
+      try {
+        const res = await fetch(`${FIREBASE_DB_URL}/leaderboard/reading/${key}.json`);
+        const existing = await res.json();
+        const prevTotal = existing && existing.seconds ? existing.seconds : 0;
+        const newTotal = prevTotal + unlogged;
+
+        await fetch(`${FIREBASE_DB_URL}/leaderboard/reading/${key}.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: cleanName, seconds: newTotal })
+        });
+
+        uploadedSeconds = sessionSeconds;
+        alert(`🎉 登錄成功！${cleanName} 目前全站累計閱讀時間：${formatTime(newTotal)}`);
+      } catch (e) {
+        alert('上傳失敗，不要用中華電信網路。');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '📤 登錄閱讀時間上榜';
+      }
+    }
   </script>
 
 </body>
