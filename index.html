@@ -26,6 +26,14 @@
       max-width: 650px;
       line-height: 1.6;
     }
+    .ig-link {
+      color: #0066cc;
+      text-decoration: underline;
+      font-weight: 500;
+    }
+    .ig-link:hover {
+      color: #004499;
+    }
     .btn-group {
       display: flex;
       flex-wrap: wrap;
@@ -49,21 +57,9 @@
       transform: translateY(-2px);
       opacity: 0.9;
     }
-    .footer-note {
-      margin-top: 40px;
-      font-size: 0.9rem;
-      color: #777777;
-      line-height: 1.6;
-    }
-    .stats {
-      margin-top: 20px;
-      font-size: 0.9rem;
-      color: #666666;
-    }
-  </style>
-</head>
-<body>
-.game-section {
+
+    /* 踩地雷區塊樣式 */
+    .game-section {
       margin: 45px auto 20px;
       padding: 20px;
       max-width: 360px;
@@ -162,6 +158,7 @@
   </style>
 </head>
 <body>
+
   <h1>electric-power-system</h1>
   <p class="subtitle">對你有用的話記得說謝謝黃聖德:3<br>
   哪裡有不懂可以問<br>
@@ -179,6 +176,18 @@
     <a href="相序組抗1.pdf" class="btn">相序阻抗</a>
   </div>
 
+  <!-- 內嵌踩地雷小遊戲 -->
+  <div class="game-section">
+    <div class="game-title">讀累了可以玩一下踩地雷</div>
+    <div class="game-controls">
+      <span>💣 剩餘：<span id="mine-count">10</span></span>
+      <button id="mode-btn" class="game-btn" onclick="toggleFlagMode()">模式：⛏️ 挖開</button>
+      <button class="game-btn" onclick="initGame()">🔄 重來</button>
+    </div>
+    <div id="board" class="board"></div>
+    <div id="game-status">電腦可右鍵插旗，手機可切換插旗模式</div>
+  </div>
+
   <p class="footer-note">
     最後更新：2026 年 11 月30日<br>
     點擊上方按鈕即可直接開啟對應的 PDF 檔案。<br>
@@ -191,6 +200,144 @@
     總瀏覽次數：<span id="busuanzi_value_site_pv">載入中...</span> 次 ｜ 
     總訪客人數：<span id="busuanzi_value_site_uv">載入中...</span> 人
   </div>
+
+  <script>
+    const rows = 9, cols = 9, totalMines = 10;
+    let board = [], gameOver = false, flagMode = false, flagsPlaced = 0;
+
+    function toggleFlagMode() {
+      flagMode = !flagMode;
+      const btn = document.getElementById('mode-btn');
+      if (flagMode) {
+        btn.textContent = '模式：🚩 插旗';
+        btn.classList.add('flag-active');
+      } else {
+        btn.textContent = '模式：⛏️ 挖開';
+        btn.classList.remove('flag-active');
+      }
+    }
+
+    function initGame() {
+      board = [];
+      gameOver = false;
+      flagsPlaced = 0;
+      document.getElementById('mine-count').textContent = totalMines;
+      document.getElementById('game-status').textContent = '電腦可右鍵插旗，手機可切換插旗模式';
+      const boardEl = document.getElementById('board');
+      boardEl.innerHTML = '';
+
+      for (let r = 0; r < rows; r++) {
+        board[r] = [];
+        for (let c = 0; c < cols; c++) {
+          const cellEl = document.createElement('div');
+          cellEl.className = 'cell';
+          cellEl.addEventListener('click', () => handleCellClick(r, c));
+          cellEl.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            toggleFlag(r, c);
+          });
+          boardEl.appendChild(cellEl);
+          board[r][c] = { mine: false, revealed: false, flagged: false, count: 0, el: cellEl };
+        }
+      }
+
+      let placed = 0;
+      while (placed < totalMines) {
+        let r = Math.floor(Math.random() * rows);
+        let c = Math.floor(Math.random() * cols);
+        if (!board[r][c].mine) {
+          board[r][c].mine = true;
+          placed++;
+        }
+      }
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          if (board[r][c].mine) continue;
+          let count = 0;
+          for (let dr = -1; dr <= 1; dr++) {
+            for (let dc = -1; dc <= 1; dc++) {
+              let nr = r + dr, nc = c + dc;
+              if (nr >= 0 && nr < rows && nc >= 0 && nc < cols && board[nr][nc].mine) count++;
+            }
+          }
+          board[r][c].count = count;
+        }
+      }
+    }
+
+    function handleCellClick(r, c) {
+      if (gameOver) return;
+      if (flagMode) {
+        toggleFlag(r, c);
+      } else {
+        revealCell(r, c);
+      }
+    }
+
+    function toggleFlag(r, c) {
+      if (gameOver || board[r][c].revealed) return;
+      const cell = board[r][c];
+      cell.flagged = !cell.flagged;
+      cell.el.textContent = cell.flagged ? '🚩' : '';
+      flagsPlaced += cell.flagged ? 1 : -1;
+      document.getElementById('mine-count').textContent = totalMines - flagsPlaced;
+    }
+
+    function revealCell(r, c) {
+      if (r < 0 || r >= rows || c < 0 || c >= cols) return;
+      const cell = board[r][c];
+      if (cell.revealed || cell.flagged) return;
+
+      cell.revealed = true;
+      cell.el.classList.add('revealed');
+
+      if (cell.mine) {
+        cell.el.classList.add('mine');
+        cell.el.textContent = '💥';
+        endGame(false);
+        return;
+      }
+
+      if (cell.count > 0) {
+        cell.el.textContent = cell.count;
+        cell.el.classList.add('c' + cell.count);
+      } else {
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            revealCell(r + dr, c + dc);
+          }
+        }
+      }
+      checkWin();
+    }
+
+    function checkWin() {
+      let unrevealedSafe = 0;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          if (!board[r][c].mine && !board[r][c].revealed) unrevealedSafe++;
+        }
+      }
+      if (unrevealedSafe === 0) endGame(true);
+    }
+
+    function endGame(won) {
+      gameOver = true;
+      document.getElementById('game-status').textContent = won ? '🎉 恭喜過關！該回去讀電力系統了！' : '💥 踩到地雷了！按「重來」再試一次';
+      if (!won) {
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            if (board[r][c].mine && !board[r][c].revealed) {
+              board[r][c].el.textContent = '💣';
+            }
+          }
+        }
+      }
+    }
+
+    initGame();
+  </script>
 
 </body>
 </html>
