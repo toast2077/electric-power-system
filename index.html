@@ -58,18 +58,27 @@
       opacity: 0.9;
     }
 
-    /* 井字棋區塊樣式 */
-    .game-section {
+    /* 雙遊戲並排容器 */
+    .games-wrapper {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: flex-start;
+      gap: 24px;
+      max-width: 820px;
       margin: 45px auto 20px;
+    }
+    .game-section {
       padding: 20px;
-      max-width: 320px;
+      width: 340px;
+      box-sizing: border-box;
       background-color: #f8f9fa;
       border: 1px solid #dddddd;
       border-radius: 8px;
       box-shadow: 0 2px 8px rgba(0,0,0,0.06);
     }
     .game-title {
-      font-size: 1.15rem;
+      font-size: 1.1rem;
       font-weight: 600;
       margin: 0 0 12px;
       color: #222222;
@@ -77,8 +86,14 @@
     .game-controls {
       display: flex;
       justify-content: center;
+      align-items: center;
       gap: 8px;
       margin-bottom: 14px;
+      font-size: 0.9rem;
+      font-weight: bold;
+    }
+    .ms-controls {
+      justify-content: space-between;
     }
     .game-btn {
       padding: 6px 12px;
@@ -96,6 +111,13 @@
       color: #ffffff;
       border-color: #00569c;
     }
+    .game-btn.flag-active {
+      background-color: #ffe0e0;
+      border-color: #ff6b6b;
+      color: #c92a2a;
+    }
+
+    /* 井字棋專屬樣式 */
     .ttt-board {
       display: grid;
       grid-template-columns: repeat(3, 82px);
@@ -135,9 +157,52 @@
       background-color: #ffe3e3;
       border-color: #ff6b6b;
     }
-    #ttt-status {
-      margin-top: 14px;
-      font-size: 0.95rem;
+
+    /* 踩地雷專屬樣式 */
+    .ms-board {
+      display: grid;
+      grid-template-columns: repeat(9, 30px);
+      grid-template-rows: repeat(9, 30px);
+      gap: 2px;
+      justify-content: center;
+      background-color: #999999;
+      padding: 4px;
+      border-radius: 4px;
+      user-select: none;
+      width: fit-content;
+      margin: 0 auto;
+    }
+    .ms-cell {
+      width: 30px;
+      height: 30px;
+      background-color: #d0d7de;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      font-size: 0.9rem;
+      cursor: pointer;
+      border-radius: 2px;
+    }
+    .ms-cell:hover:not(.revealed) {
+      background-color: #bcc5ce;
+    }
+    .ms-cell.revealed {
+      background-color: #ffffff;
+      cursor: default;
+    }
+    .ms-cell.mine {
+      background-color: #ff6b6b;
+    }
+    .c1 { color: #00569c; }
+    .c2 { color: #2b8a3e; }
+    .c3 { color: #c92a2a; }
+    .c4 { color: #5f3dc4; }
+    .c5 { color: #d9480f; }
+
+    .status-text {
+      margin-top: 12px;
+      font-size: 0.9rem;
       font-weight: 600;
       min-height: 1.4em;
       color: #333333;
@@ -175,15 +240,30 @@
     <a href="相序組抗1.pdf" class="btn">相序阻抗</a>
   </div>
 
-  <!-- 內嵌不敗井字棋 AI -->
-  <div class="game-section">
-    <div class="game-title">跟黃聖德打井字旗</div>
-    <div class="game-controls">
-      <button id="btn-first" class="game-btn active" onclick="startTTT(true)">我先攻 (O)</button>
-      <button id="btn-second" class="game-btn" onclick="startTTT(false)">黃聖德 先攻 (X)</button>
+  <!-- 雙遊戲並排區 -->
+  <div class="games-wrapper">
+    <!-- 左邊：不敗井字棋 AI -->
+    <div class="game-section">
+      <div class="game-title">跟黃聖德打井字旗 </div>
+      <div class="game-controls">
+        <button id="btn-first" class="game-btn active" onclick="startTTT(true)">我先攻 (O)</button>
+        <button id="btn-second" class="game-btn" onclick="startTTT(false)">黃聖德 先攻 (X)</button>
+      </div>
+      <div id="ttt-board" class="ttt-board"></div>
+      <div id="ttt-status" class="status-text">輪到你了，請點選格子</div>
     </div>
-    <div id="ttt-board" class="ttt-board"></div>
-    <div id="ttt-status">輪到你了，請點選格子</div>
+
+    <!-- 右邊：踩地雷 -->
+    <div class="game-section">
+      <div class="game-title">跟非洲同款踩地雷</div>
+      <div class="game-controls ms-controls">
+        <span>💣 剩餘：<span id="mine-count">10</span></span>
+        <button id="mode-btn" class="game-btn" onclick="toggleFlagMode()">模式：⛏️ 挖開</button>
+        <button class="game-btn" onclick="initMinesweeper()">🔄 重來</button>
+      </div>
+      <div id="ms-board" class="ms-board"></div>
+      <div id="ms-status" class="status-text">muhehehehe</div>
+    </div>
   </div>
 
   <p class="footer-note">
@@ -200,6 +280,7 @@
   </div>
 
   <script>
+    /* ================= 井字棋 AI 邏輯 ================= */
     let tttBoard = Array(9).fill('');
     let tttOver = false;
     const HUMAN = 'O';
@@ -220,8 +301,6 @@
       if (humanFirst) {
         document.getElementById('ttt-status').textContent = '輪到你了 (O)，黃聖德在世間你';
       } else {
-        document.getElementById('ttt-status').textContent = '黃聖德 思考中...';
-        // AI 先攻固定佔角或中心，首步隨機挑一個最佳位置增加變化
         const bestStarts = [0, 2, 4, 6, 8];
         const firstMove = bestStarts[Math.floor(Math.random() * bestStarts.length)];
         tttBoard[firstMove] = AI;
@@ -274,7 +353,7 @@
       if (!tttBoard.includes('')) {
         tttOver = true;
         renderTTT();
-        document.getElementById('ttt-status').textContent = '🤝回去讀電力系統';
+        document.getElementById('ttt-status').textContent = '🤝 回去讀電力系統';
         return true;
       }
       renderTTT();
@@ -337,7 +416,144 @@
       }
     }
 
+    /* ================= 踩地雷邏輯 ================= */
+    const rows = 9, cols = 9, totalMines = 10;
+    let msBoard = [], msOver = false, flagMode = false, flagsPlaced = 0;
+
+    function toggleFlagMode() {
+      flagMode = !flagMode;
+      const btn = document.getElementById('mode-btn');
+      if (flagMode) {
+        btn.textContent = '模式：🚩 插旗';
+        btn.classList.add('flag-active');
+      } else {
+        btn.textContent = '模式：⛏️ 挖開';
+        btn.classList.remove('flag-active');
+      }
+    }
+
+    function initMinesweeper() {
+      msBoard = [];
+      msOver = false;
+      flagsPlaced = 0;
+      document.getElementById('mine-count').textContent = totalMines;
+      document.getElementById('ms-status').textContent = '電腦可右鍵插旗，手機可切換插旗模式';
+      const boardEl = document.getElementById('ms-board');
+      boardEl.innerHTML = '';
+
+      for (let r = 0; r < rows; r++) {
+        msBoard[r] = [];
+        for (let c = 0; c < cols; c++) {
+          const cellEl = document.createElement('div');
+          cellEl.className = 'ms-cell';
+          cellEl.addEventListener('click', () => handleMsClick(r, c));
+          cellEl.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            toggleFlag(r, c);
+          });
+          boardEl.appendChild(cellEl);
+          msBoard[r][c] = { mine: false, revealed: false, flagged: false, count: 0, el: cellEl };
+        }
+      }
+
+      let placed = 0;
+      while (placed < totalMines) {
+        let r = Math.floor(Math.random() * rows);
+        let c = Math.floor(Math.random() * cols);
+        if (!msBoard[r][c].mine) {
+          msBoard[r][c].mine = true;
+          placed++;
+        }
+      }
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          if (msBoard[r][c].mine) continue;
+          let count = 0;
+          for (let dr = -1; dr <= 1; dr++) {
+            for (let dc = -1; dc <= 1; dc++) {
+              let nr = r + dr, nc = c + dc;
+              if (nr >= 0 && nr < rows && nc >= 0 && nc < cols && msBoard[nr][nc].mine) count++;
+            }
+          }
+          msBoard[r][c].count = count;
+        }
+      }
+    }
+
+    function handleMsClick(r, c) {
+      if (msOver) return;
+      if (flagMode) {
+        toggleFlag(r, c);
+      } else {
+        revealCell(r, c);
+      }
+    }
+
+    function toggleFlag(r, c) {
+      if (msOver || msBoard[r][c].revealed) return;
+      const cell = msBoard[r][c];
+      cell.flagged = !cell.flagged;
+      cell.el.textContent = cell.flagged ? '🚩' : '';
+      flagsPlaced += cell.flagged ? 1 : -1;
+      document.getElementById('mine-count').textContent = totalMines - flagsPlaced;
+    }
+
+    function revealCell(r, c) {
+      if (r < 0 || r >= rows || c < 0 || c >= cols) return;
+      const cell = msBoard[r][c];
+      if (cell.revealed || cell.flagged) return;
+
+      cell.revealed = true;
+      cell.el.classList.add('revealed');
+
+      if (cell.mine) {
+        cell.el.classList.add('mine');
+        cell.el.textContent = '💥';
+        endMinesweeper(false);
+        return;
+      }
+
+      if (cell.count > 0) {
+        cell.el.textContent = cell.count;
+        cell.el.classList.add('c' + cell.count);
+      } else {
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            revealCell(r + dr, c + dc);
+          }
+        }
+      }
+      checkMsWin();
+    }
+
+    function checkMsWin() {
+      let unrevealedSafe = 0;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          if (!msBoard[r][c].mine && !msBoard[r][c].revealed) unrevealedSafe++;
+        }
+      }
+      if (unrevealedSafe === 0) endMinesweeper(true);
+    }
+
+    function endMinesweeper(won) {
+      msOver = true;
+      document.getElementById('ms-status').textContent = won ? '🎉 有獎勵：回去讀電力系統' : '💥 原神！！！啟動！！！ 嘿嘿嘿嘿嘿嘿嘿 我最喜歡玩原神啦 我是可莉玩家 ❤️ 你看，這是我新買的衣服 可莉 蹦蹦炸彈';
+      if (!won) {
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            if (msBoard[r][c].mine && !msBoard[r][c].revealed) {
+              msBoard[r][c].el.textContent = '💣';
+            }
+          }
+        }
+      }
+    }
+
+    // 啟動兩款遊戲
     startTTT(true);
+    initMinesweeper();
   </script>
 
 </body>
