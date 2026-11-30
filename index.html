@@ -63,7 +63,105 @@
   </style>
 </head>
 <body>
+.game-section {
+      margin: 45px auto 20px;
+      padding: 20px;
+      max-width: 360px;
+      background-color: #f8f9fa;
+      border: 1px solid #dddddd;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+    .game-title {
+      font-size: 1.15rem;
+      font-weight: 600;
+      margin: 0 0 12px;
+      color: #222222;
+    }
+    .game-controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      font-size: 0.95rem;
+      font-weight: bold;
+    }
+    .game-btn {
+      padding: 5px 12px;
+      font-size: 0.85rem;
+      border: 1px solid #bbbbbb;
+      border-radius: 4px;
+      background-color: #ffffff;
+      cursor: pointer;
+    }
+    .game-btn:hover {
+      background-color: #eeeeee;
+    }
+    .game-btn.flag-active {
+      background-color: #ffe0e0;
+      border-color: #ff6b6b;
+      color: #c92a2a;
+    }
+    .board {
+      display: grid;
+      grid-template-columns: repeat(9, 32px);
+      grid-template-rows: repeat(9, 32px);
+      gap: 2px;
+      justify-content: center;
+      background-color: #999999;
+      padding: 4px;
+      border-radius: 4px;
+      user-select: none;
+    }
+    .cell {
+      width: 32px;
+      height: 32px;
+      background-color: #d0d7de;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      font-size: 0.95rem;
+      cursor: pointer;
+      border-radius: 2px;
+    }
+    .cell:hover:not(.revealed) {
+      background-color: #bcc5ce;
+    }
+    .cell.revealed {
+      background-color: #ffffff;
+      cursor: default;
+    }
+    .cell.mine {
+      background-color: #ff6b6b;
+    }
+    .c1 { color: #00569c; }
+    .c2 { color: #2b8a3e; }
+    .c3 { color: #c92a2a; }
+    .c4 { color: #5f3dc4; }
+    .c5 { color: #d9480f; }
+    #game-status {
+      margin-top: 10px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      min-height: 1.2em;
+      color: #333333;
+    }
 
+    .footer-note {
+      margin-top: 35px;
+      font-size: 0.9rem;
+      color: #777777;
+      line-height: 1.6;
+    }
+    .stats {
+      margin-top: 20px;
+      font-size: 0.9rem;
+      color: #666666;
+    }
+  </style>
+</head>
+<body>
   <h1>electric-power-system</h1>
   <p class="subtitle">對你有用的話記得說謝謝黃聖德:3<br>
   哪裡有不懂可以問<br>
