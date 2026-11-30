@@ -420,9 +420,9 @@
     </div>
   </div>
 
-  <!-- 匿名聊天室（送出強制變 67，全班即時同步） -->
+  <!-- 匿名聊天室（送出隨機變成 67 或 黃聖德，全班即時同步） -->
   <div class="chat-section">
-    <div class="chat-title">💬 匿名意見聊天室(禁止刷67,可以說黃聖德壞話)</div>
+    <div class="chat-title">💬 匿名意見聊天室（歡迎暢所欲言）</div>
     <div id="chat-box" class="chat-box"></div>
     <div class="chat-input-row">
       <input id="chat-input" class="chat-input" type="text" placeholder="輸入你想說的話..." autocomplete="off">
@@ -857,9 +857,10 @@
       }
     }, { passive: true });
 
-    /* ================= 匿名聊天室（送出強制變成 67，全班即時同步） ================= */
+    /* ================= 匿名聊天室（隨機變成 67 或 黃聖德，全班即時同步） ================= */
     const FIREBASE_DB_URL = "https://eps-chat-50d94-default-rtdb.asia-southeast1.firebasedatabase.app";
     const anonId = "匿名#" + Math.floor(1000 + Math.random() * 9000);
+    const prankOptions = ["67", "黃聖德"];
     let lastRenderedCount = -1;
 
     function appendChatBubble(sender, timeStr, text) {
@@ -891,7 +892,7 @@
       const raw = input.value.trim();
       if (!raw) return;
 
-      const forcedText = "67";
+      const forcedText = prankOptions[Math.floor(Math.random() * prankOptions.length)];
       const timeStr = new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
       const msgObj = { sender: anonId, time: timeStr, text: forcedText };
 
