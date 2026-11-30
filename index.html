@@ -38,9 +38,14 @@
       display: flex;
       flex-wrap: wrap;
       justify-content: center;
-      gap: 12px;
-      max-width: 850px;
+      gap: 14px;
+      max-width: 880px;
       margin: 0 auto;
+    }
+    .pdf-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
     }
     .btn {
       display: inline-block;
@@ -56,6 +61,15 @@
     .btn:hover {
       transform: translateY(-2px);
       opacity: 0.9;
+    }
+    .read-badge {
+      margin-top: 5px;
+      font-size: 0.78rem;
+      color: #64748b;
+    }
+    .read-badge.has-time {
+      color: #00569c;
+      font-weight: 600;
     }
 
     /* 多遊戲並排容器 */
@@ -434,13 +448,34 @@
   </p>
 
   <div class="btn-group">
-    <a href="Ybus.pdf" class="btn">Ybus 導納矩陣</a>
-    <a href="Derivation%20of%20Power%20Flow%20Equations.pdf" class="btn">電力潮流方程式推導</a>
-    <a href="Two%20Methods%20for%20Power%20Flow%20Iteration1.pdf" class="btn">電力潮流迭代法比較</a>
-    <a href="Gauss-Seidel%20sol.pdf" class="btn">Gauss-Seidel 例題詳解</a>
-    <a href="Raphson%20sol.pdf" class="btn">Newton-Raphson 例題詳解</a>
-    <a href="相序.pdf" class="btn">相序</a>
-    <a href="相序組抗1.pdf" class="btn">相序阻抗</a>
+    <div class="pdf-card">
+      <a href="viewer.html?file=Ybus.pdf&title=Ybus%20%E5%B0%8E%E7%B4%8D%E7%9F%A9%E9%99%A3" target="_blank" rel="noopener noreferrer" class="btn">Ybus 導納矩陣</a>
+      <span class="read-badge" data-file="Ybus.pdf">尚未閱讀</span>
+    </div>
+    <div class="pdf-card">
+      <a href="viewer.html?file=Derivation%2520of%2520Power%2520Flow%2520Equations.pdf&title=%E9%9B%BB%E5%8A%9B%E6%BD%AE%E6%B5%81%E6%96%B9%E7%A8%8B%E5%BC%8F%E6%8E%A8%E5%B0%8E" target="_blank" rel="noopener noreferrer" class="btn">電力潮流方程式推導</a>
+      <span class="read-badge" data-file="Derivation%20of%20Power%20Flow%20Equations.pdf">尚未閱讀</span>
+    </div>
+    <div class="pdf-card">
+      <a href="viewer.html?file=Two%2520Methods%2520for%2520Power%2520Flow%2520Iteration1.pdf&title=%E9%9B%BB%E5%8A%9B%E6%BD%AE%E6%B5%81%E8%BF%AD%E4%BB%A3%E6%B3%95%E6%AF%94%E8%BC%83" target="_blank" rel="noopener noreferrer" class="btn">電力潮流迭代法比較</a>
+      <span class="read-badge" data-file="Two%20Methods%20for%20Power%20Flow%20Iteration1.pdf">尚未閱讀</span>
+    </div>
+    <div class="pdf-card">
+      <a href="viewer.html?file=Gauss-Seidel%2520sol.pdf&title=Gauss-Seidel%20%E4%BE%8B%E9%A1%8C%E8%A9%B3%E8%A7%A3" target="_blank" rel="noopener noreferrer" class="btn">Gauss-Seidel 例題詳解</a>
+      <span class="read-badge" data-file="Gauss-Seidel%20sol.pdf">尚未閱讀</span>
+    </div>
+    <div class="pdf-card">
+      <a href="viewer.html?file=Raphson%2520sol.pdf&title=Newton-Raphson%20%E4%BE%8B%E9%A1%8C%E8%A9%B3%E8%A7%A3" target="_blank" rel="noopener noreferrer" class="btn">Newton-Raphson 例題詳解</a>
+      <span class="read-badge" data-file="Raphson%20sol.pdf">尚未閱讀</span>
+    </div>
+    <div class="pdf-card">
+      <a href="viewer.html?file=%E7%9B%B8%E5%BA%8F.pdf&title=%E7%9B%B8%E5%BA%8F" target="_blank" rel="noopener noreferrer" class="btn">相序</a>
+      <span class="read-badge" data-file="相序.pdf">尚未閱讀</span>
+    </div>
+    <div class="pdf-card">
+      <a href="viewer.html?file=%E7%9B%B8%E5%BA%8F%E7%B5%84%E6%8A%971.pdf&title=%E7%9B%B8%E5%BA%8F%E9%98%BB%E6%8A%97" target="_blank" rel="noopener noreferrer" class="btn">相序阻抗</a>
+      <span class="read-badge" data-file="相序組抗1.pdf">尚未閱讀</span>
+    </div>
   </div>
 
   <!-- 三遊戲並排區 -->
@@ -525,7 +560,7 @@
 
   <p class="footer-note">
     最後更新：2026 年 11 月30日<br>
-    點擊上方按鈕即可直接開啟對應的 PDF 檔案。<br>
+    點擊上方按鈕即可開啟新分頁閱讀對應的 PDF 檔案，並自動記錄閱讀時間。<br>
     後續我還會更新<br>
     建議案照順序看,Ybus會了可以跳過<br>
     建議複習一下。
@@ -538,6 +573,31 @@
 
   <script>
     const FIREBASE_DB_URL = "https://eps-chat-50d94-default-rtdb.asia-southeast1.firebasedatabase.app";
+
+    /* ================= PDF 累計閱讀時間顯示 ================= */
+    function formatReadDuration(sec) {
+      if (sec < 60) return `${sec} 秒`;
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return s > 0 ? `${m} 分 ${s} 秒` : `${m} 分鐘`;
+    }
+
+    function refreshReadTimes() {
+      document.querySelectorAll('.read-badge').forEach(badge => {
+        const file = badge.getAttribute('data-file');
+        const sec = parseInt(localStorage.getItem('eps_read_sec_' + file) || '0', 10);
+        if (sec > 0) {
+          badge.textContent = `已讀 ${formatReadDuration(sec)}`;
+          badge.classList.add('has-time');
+        } else {
+          badge.textContent = '尚未閱讀';
+          badge.classList.remove('has-time');
+        }
+      });
+    }
+
+    window.addEventListener('focus', refreshReadTimes);
+    window.addEventListener('storage', refreshReadTimes);
 
     // 共用安全路徑 key 轉換（避免名字含特殊字元報錯）
     function sanitizeKey(name) {
@@ -1179,6 +1239,7 @@
     });
 
     // 啟動所有元件，並定時同步排行榜與聊天室
+    refreshReadTimes();
     startTTT(true);
     initMinesweeper();
     init2048();
