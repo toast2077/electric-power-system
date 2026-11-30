@@ -218,15 +218,15 @@
       renderTTT();
 
       if (humanFirst) {
-        document.getElementById('ttt-status').textContent = '輪到你了 (O)，頂多只能平手喔';
+        document.getElementById('ttt-status').textContent = '輪到你了 (O)，黃聖德在世間你';
       } else {
-        document.getElementById('ttt-status').textContent = 'AI 思考中...';
+        document.getElementById('ttt-status').textContent = '黃聖德 思考中...';
         // AI 先攻固定佔角或中心，首步隨機挑一個最佳位置增加變化
         const bestStarts = [0, 2, 4, 6, 8];
         const firstMove = bestStarts[Math.floor(Math.random() * bestStarts.length)];
         tttBoard[firstMove] = AI;
         renderTTT();
-        document.getElementById('ttt-status').textContent = 'AI 已下子 (X)，輪到你了 (O)';
+        document.getElementById('ttt-status').textContent = '黃聖德 已下子 (X)，輪到你了 (O)';
       }
     }
 
@@ -268,13 +268,13 @@
         tttOver = true;
         renderTTT(result.combo);
         document.getElementById('ttt-status').textContent =
-          result.winner === AI ? '💀 你輸了！說了你贏不了 AI 的' : '🎉 居然贏了？！（不可能）';
+          result.winner === AI ? '💀 快點回去讀電力系統' : '🎉 好耶回去讀電力系統';
         return true;
       }
       if (!tttBoard.includes('')) {
         tttOver = true;
         renderTTT();
-        document.getElementById('ttt-status').textContent = '🤝 平手！這已經是人類的極限了';
+        document.getElementById('ttt-status').textContent = '🤝回去讀電力系統';
         return true;
       }
       renderTTT();
