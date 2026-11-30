@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>電力系統筆記閱讀器</title>
+  <style>
+    * { box-sizing: border-box; }
+    body, html {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+      display: flex;
+      flex-direction: column;
+      background-color: #1e293b;
+      color: #ffffff;
+    }
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 18px;
+      background-color: #00569c;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+      z-index: 10;
+    }
+    .doc-title {
+      font-weight: 600;
+      font-size: 1rem;
+    }
+    .timer-area {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.92rem;
+    }
+    .timer-badge {
+      background-color: rgba(0, 0, 0, 0.28);
+      padding: 5px 12px;
+      border-radius: 20px;
+      font-weight: 600;
+    }
+    .status-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: #4ade80;
+      margin-right: 6px;
+    }
+    .status-dot.paused {
+      background-color: #facc15;
+    }
+    .action-btn {
+      padding: 5px 12px;
+      font-size: 0.85rem;
+      background-color: #ffffff;
+      color: #00569c;
+      text-decoration: none;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+    .action-btn:hover {
+      opacity: 0.9;
+    }
+    .pdf-frame {
+      flex: 1;
+      width: 100%;
+      border: none;
+      background-color: #525659;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="topbar">
+    <div class="doc-title" id="doc-title">載入講義中...</div>
+    <div class="timer-area">
+      <div class="timer-badge">
+        <span id="status-dot" class="status-dot"></span>
+        <span id="status-label">閱讀中</span> ｜ 本次：<span id="session-time">00:00</span> ｜ 累計：<span id="total-time">00:00</span>
+      </div>
+      <a id="direct-link" href="#" target="_blank" class="action-btn">直接開啟原檔</a>
+    </div>
+  </div>
+
+  <iframe id="pdf-frame" class="pdf-frame"></iframe>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const file = params.get('file') || '';
+    const title = params.get('title') || file;
+
+    document.title = title ? `${title} - 電力系統` : '電力系統筆記閱讀器';
+    document.getElementById('doc-title').textContent = `📖 ${title}`;
+
+    if (file) {
+      document.getElementById('pdf-frame').src = file;
+      document.getElementById('direct-link').href = file;
+    }
+
+    const storageKey = 'eps_read_sec_' + file;
+    let totalSeconds = parseInt(localStorage.getItem(storageKey) || '0', 10);
+    let sessionSeconds = 0;
+
+    function formatTime(sec) {
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = sec % 60;
+      const pad = n => String(n).padStart(2, '0');
+      return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
+    }
+
+    function updateDisplay() {
+      document.getElementById('session-time').textContent = formatTime(sessionSeconds);
+      document.getElementById('total-time').textContent = formatTime(totalSeconds);
+    }
+
+    updateDisplay();
+
+    // 每秒計時，切去其他分頁或縮小視窗會自動暫停防掛機
+    setInterval(() => {
+      const dot = document.getElementById('status-dot');
+      const label = document.getElementById('status-label');
+      if (document.hidden) {
+        dot.classList.add('paused');
+        label.textContent = '已暫停（切回繼續）';
+        return;
+      }
+      dot.classList.remove('paused');
+      label.textContent = '閱讀中';
+      sessionSeconds++;
+      totalSeconds++;
+      localStorage.setItem(storageKey, String(totalSeconds));
+      updateDisplay();
+    }, 1000);
+  </script>
+
+</body>
+</html>
