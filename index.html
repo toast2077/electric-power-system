@@ -319,7 +319,7 @@
       <div class="game-title">跟非洲同款踩地雷</div>
       <div class="game-controls ms-controls">
         <span>💣 剩餘：<span id="mine-count">10</span></span>
-        <button id="mode-btn" class="game-btn" onclick="toggleFlagMode()">模式：⛏️ 挖開</button>
+        <button id="mode-btn" class="game-btn" onclick="toggleFlagMode()">模式：⛏️挖鑽石</button>
         <button class="game-btn" onclick="initMinesweeper()">🔄 重來</button>
       </div>
       <div id="ms-board" class="ms-board"></div>
@@ -331,7 +331,7 @@
       <div class="game-title">經典 2048</div>
       <div class="game-controls g2048-controls">
         <span>分數：<span id="g2048-score">0</span></span>
-        <button class="game-btn" onclick="init2048()">🔄 重來</button>
+        <button class="game-btn" onclick="init2048()">🔄重來</button>
       </div>
       <div id="g2048-board" class="g2048-board"></div>
       <div class="dpad">
@@ -502,10 +502,10 @@
       flagMode = !flagMode;
       const btn = document.getElementById('mode-btn');
       if (flagMode) {
-        btn.textContent = '模式：🚩 插旗';
+        btn.textContent = '模式：🚩插旗';
         btn.classList.add('flag-active');
       } else {
-        btn.textContent = '模式：⛏️ 挖鑽石';
+        btn.textContent = '模式：⛏️挖鑽石';
         btn.classList.remove('flag-active');
       }
     }
