@@ -268,6 +268,82 @@
       line-height: 1.4;
     }
 
+    /* 匿名聊天室區塊 */
+    .chat-section {
+      max-width: 720px;
+      margin: 40px auto 20px;
+      padding: 20px;
+      background-color: #f8f9fa;
+      border: 1px solid #dddddd;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      text-align: left;
+    }
+    .chat-title {
+      font-size: 1.15rem;
+      font-weight: 600;
+      margin: 0 0 12px;
+      color: #222222;
+      text-align: center;
+    }
+    .chat-box {
+      height: 240px;
+      overflow-y: auto;
+      background-color: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 12px;
+      margin-bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .chat-msg {
+      background-color: #f1f5f9;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 0.95rem;
+      line-height: 1.4;
+      word-break: break-word;
+    }
+    .chat-meta {
+      font-size: 0.78rem;
+      color: #64748b;
+      margin-bottom: 2px;
+    }
+    .chat-text {
+      color: #111111;
+      font-weight: 600;
+    }
+    .chat-input-row {
+      display: flex;
+      gap: 8px;
+    }
+    .chat-input {
+      flex: 1;
+      padding: 10px 12px;
+      font-size: 0.95rem;
+      border: 1px solid #bbbbbb;
+      border-radius: 4px;
+      outline: none;
+    }
+    .chat-input:focus {
+      border-color: #00569c;
+    }
+    .chat-send-btn {
+      padding: 10px 20px;
+      background-color: #00569c;
+      color: #ffffff;
+      border: none;
+      border-radius: 4px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .chat-send-btn:hover {
+      opacity: 0.9;
+    }
+
     .footer-note {
       margin-top: 35px;
       font-size: 0.9rem;
@@ -341,6 +417,16 @@
         <button class="dpad-btn" onclick="move2048('right')">→</button>
       </div>
       <div id="g2048-status" class="status-text">不要動祂會自己動</div>
+    </div>
+  </div>
+
+  <!-- 匿名聊天室（送出強制變 67，全班即時同步） -->
+  <div class="chat-section">
+    <div class="chat-title">💬 匿名意見聊天室（歡迎暢所欲言）</div>
+    <div id="chat-box" class="chat-box"></div>
+    <div class="chat-input-row">
+      <input id="chat-input" class="chat-input" type="text" placeholder="輸入你想說的話..." autocomplete="off">
+      <button class="chat-send-btn" onclick="sendChatMsg()">傳送</button>
     </div>
   </div>
 
@@ -739,8 +825,8 @@
       return true;
     }
 
-    // 鍵盤方向鍵控制 2048（並防止頁面跟著上下捲動）
     window.addEventListener('keydown', (e) => {
+      if (document.activeElement && document.activeElement.id === 'chat-input') return;
       const keyMap = {
         ArrowLeft: 'left',
         ArrowRight: 'right',
@@ -753,7 +839,6 @@
       }
     });
 
-    // 手機觸控滑動控制 2048
     let touchStartX = 0, touchStartY = 0;
     const g2048El = document.getElementById('g2048-board');
     g2048El.addEventListener('touchstart', (e) => {
@@ -772,10 +857,70 @@
       }
     }, { passive: true });
 
-    // 啟動三款遊戲
+    /* ================= 匿名聊天室（送出強制變成 67，全班即時同步） ================= */
+    const FIREBASE_DB_URL = "https://eps-chat-50d94-default-rtdb.asia-southeast1.firebasedatabase.app";
+    const anonId = "匿名#" + Math.floor(1000 + Math.random() * 9000);
+    let lastRenderedCount = -1;
+
+    function appendChatBubble(sender, timeStr, text) {
+      const box = document.getElementById('chat-box');
+      const item = document.createElement('div');
+      item.className = 'chat-msg';
+      item.innerHTML = `<div class="chat-meta">${sender} ・ ${timeStr}</div><div class="chat-text">${text}</div>`;
+      box.appendChild(item);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    async function loadChatMessages() {
+      try {
+        const res = await fetch(`${FIREBASE_DB_URL}/messages.json`);
+        const data = await res.json();
+        const msgs = data ? Object.values(data) : [];
+        if (msgs.length === lastRenderedCount) return;
+
+        lastRenderedCount = msgs.length;
+        const box = document.getElementById('chat-box');
+        box.innerHTML = '';
+        appendChatBubble('系統管理員', '置頂', '歡迎留言！這裡完全匿名，想說什麼都可以。');
+        msgs.forEach(m => appendChatBubble(m.sender, m.time, m.text));
+      } catch (e) {}
+    }
+
+    async function sendChatMsg() {
+      const input = document.getElementById('chat-input');
+      const raw = input.value.trim();
+      if (!raw) return;
+
+      const forcedText = "67";
+      const timeStr = new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
+      const msgObj = { sender: anonId, time: timeStr, text: forcedText };
+
+      input.value = '';
+      appendChatBubble(msgObj.sender, msgObj.time, msgObj.text);
+
+      try {
+        await fetch(`${FIREBASE_DB_URL}/messages.json`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(msgObj)
+        });
+        loadChatMessages();
+      } catch (e) {}
+    }
+
+    document.getElementById('chat-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        sendChatMsg();
+      }
+    });
+
+    // 啟動所有元件，並每 3 秒自動同步一次大家的留言
     startTTT(true);
     initMinesweeper();
     init2048();
+    loadChatMessages();
+    setInterval(loadChatMessages, 3000);
   </script>
 
 </body>
