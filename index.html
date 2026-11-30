@@ -89,15 +89,15 @@
       align-items: center;
       gap: 8px;
       margin-bottom: 14px;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       font-weight: bold;
     }
     .ms-controls, .g2048-controls {
       justify-content: space-between;
     }
     .game-btn {
-      padding: 6px 12px;
-      font-size: 0.85rem;
+      padding: 6px 10px;
+      font-size: 0.83rem;
       border: 1px solid #bbbbbb;
       border-radius: 4px;
       background-color: #ffffff;
@@ -268,10 +268,76 @@
       line-height: 1.4;
     }
 
+    /* 遊戲排行榜區塊 */
+    .leaderboard-wrapper {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 24px;
+      max-width: 1120px;
+      margin: 24px auto 10px;
+    }
+    .lb-card {
+      width: 340px;
+      box-sizing: border-box;
+      background-color: #f8f9fa;
+      border: 1px solid #dddddd;
+      border-radius: 8px;
+      padding: 18px 20px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      text-align: left;
+    }
+    .lb-title {
+      font-size: 1.05rem;
+      font-weight: 600;
+      margin: 0 0 10px;
+      color: #222222;
+      text-align: center;
+    }
+    .lb-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    .lb-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 10px;
+      background-color: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 5px;
+      margin-bottom: 6px;
+      font-size: 0.9rem;
+    }
+    .lb-rank {
+      font-weight: bold;
+      color: #00569c;
+      margin-right: 6px;
+    }
+    .lb-name {
+      flex: 1;
+      font-weight: 500;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      padding-right: 8px;
+    }
+    .lb-score {
+      font-weight: 700;
+      color: #c92a2a;
+    }
+    .lb-empty {
+      text-align: center;
+      color: #777777;
+      font-size: 0.88rem;
+      padding: 14px 0;
+    }
+
     /* 匿名聊天室區塊 */
     .chat-section {
       max-width: 720px;
-      margin: 40px auto 20px;
+      margin: 35px auto 20px;
       padding: 20px;
       background-color: #f8f9fa;
       border: 1px solid #dddddd;
@@ -394,7 +460,7 @@
     <div class="game-section">
       <div class="game-title">跟非洲同款踩地雷</div>
       <div class="game-controls ms-controls">
-        <span>💣 剩餘：<span id="mine-count">10</span></span>
+        <span>💣 <span id="mine-count">10</span> ｜ ⏱️ <span id="ms-timer">0</span>s</span>
         <button id="mode-btn" class="game-btn" onclick="toggleFlagMode()">模式：⛏️挖鑽石</button>
         <button class="game-btn" onclick="initMinesweeper()">🔄 重來</button>
       </div>
@@ -420,9 +486,36 @@
     </div>
   </div>
 
-  <!-- 匿名聊天室（送出隨機變成 67 或 黃聖德，全班即時同步） -->
+  <!-- 全班遊戲排行榜區 -->
+  <div class="leaderboard-wrapper">
+    <!-- 井字棋戰績榜 -->
+    <div class="lb-card">
+      <div class="lb-title">🏆 黃聖德井字棋不敗紀錄</div>
+      <ul id="lb-ttt" class="lb-list">
+        <li class="lb-empty">載入中...</li>
+      </ul>
+    </div>
+
+    <!-- 踩地雷最速榜 -->
+    <div class="lb-card">
+      <div class="lb-title">⏱️ 踩地雷破關最速榜 (Top 5)</div>
+      <ul id="lb-ms" class="lb-list">
+        <li class="lb-empty">載入中...</li>
+      </ul>
+    </div>
+
+    <!-- 2048 最高分榜 -->
+    <div class="lb-card">
+      <div class="lb-title">🔥 2048 最高分榜 (Top 5)</div>
+      <ul id="lb-2048" class="lb-list">
+        <li class="lb-empty">載入中...</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- 匿名聊天室（隨機變成 67 或 黃聖德，全班即時同步） -->
   <div class="chat-section">
-    <div class="chat-title">💬 匿名意見聊天室（禁止刷67和黃聖德）</div>
+    <div class="chat-title">💬 匿名意見聊天室（歡迎暢所欲言）</div>
     <div id="chat-box" class="chat-box"></div>
     <div class="chat-input-row">
       <input id="chat-input" class="chat-input" type="text" placeholder="輸入你想說的話..." autocomplete="off">
@@ -444,6 +537,135 @@
   </div>
 
   <script>
+    const FIREBASE_DB_URL = "https://eps-chat-50d94-default-rtdb.asia-southeast1.firebasedatabase.app";
+
+    // 共用安全路徑 key 轉換（避免名字含特殊字元報錯）
+    function sanitizeKey(name) {
+      return name.replace(/[.#$\[\]\/]/g, '_');
+    }
+
+    function escapeHTML(str) {
+      return String(str).replace(/[&<>"']/g, s => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[s]));
+    }
+
+    /* ================= 排行榜讀取與上傳邏輯 ================= */
+    async function submit2048Score(score) {
+      if (score <= 0) return;
+      const savedName = localStorage.getItem('eps_player_name') || '';
+      const inputName = prompt(`遊戲結束！你的 2048 分數是 ${score} 分。\n請輸入你的名字登上全班排行榜（按取消則不登錄）：`, savedName);
+      if (!inputName || !inputName.trim()) return;
+
+      const cleanName = inputName.trim().slice(0, 16);
+      localStorage.setItem('eps_player_name', cleanName);
+      const key = sanitizeKey(cleanName);
+
+      try {
+        const res = await fetch(`${FIREBASE_DB_URL}/leaderboard/g2048/${key}.json`);
+        const existing = await res.json();
+        // 只保留該玩家的最高分
+        if (!existing || score > existing.score) {
+          await fetch(`${FIREBASE_DB_URL}/leaderboard/g2048/${key}.json`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: cleanName, score: score })
+          });
+        }
+        loadLeaderboards();
+      } catch (e) {}
+    }
+
+    async function submitMsTime(seconds) {
+      const savedName = localStorage.getItem('eps_player_name') || '';
+      const inputName = prompt(`🎉 恭喜破關！耗時 ${seconds} 秒。\n請輸入你的名字登上踩地雷最速榜（按取消則不登錄）：`, savedName);
+      if (!inputName || !inputName.trim()) return;
+
+      const cleanName = inputName.trim().slice(0, 16);
+      localStorage.setItem('eps_player_name', cleanName);
+      const key = sanitizeKey(cleanName);
+
+      try {
+        const res = await fetch(`${FIREBASE_DB_URL}/leaderboard/ms/${key}.json`);
+        const existing = await res.json();
+        // 只保留該玩家的最短破關秒數
+        if (!existing || seconds < existing.seconds) {
+          await fetch(`${FIREBASE_DB_URL}/leaderboard/ms/${key}.json`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: cleanName, seconds: seconds })
+          });
+        }
+        loadLeaderboards();
+      } catch (e) {}
+    }
+
+    async function recordTTTResult(resultType) {
+      try {
+        const res = await fetch(`${FIREBASE_DB_URL}/leaderboard/ttt.json`);
+        const stats = (await res.json()) || { aiWin: 0, draw: 0, humanWin: 0 };
+        if (resultType === 'aiWin') stats.aiWin = (stats.aiWin || 0) + 1;
+        if (resultType === 'draw') stats.draw = (stats.draw || 0) + 1;
+        if (resultType === 'humanWin') stats.humanWin = (stats.humanWin || 0) + 1;
+
+        await fetch(`${FIREBASE_DB_URL}/leaderboard/ttt.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(stats)
+        });
+        loadLeaderboards();
+      } catch (e) {}
+    }
+
+    async function loadLeaderboards() {
+      try {
+        const res = await fetch(`${FIREBASE_DB_URL}/leaderboard.json`);
+        const data = (await res.json()) || {};
+
+        // 1. 渲染井字棋戰績
+        const tttStats = data.ttt || { aiWin: 0, draw: 0, humanWin: 0 };
+        document.getElementById('lb-ttt').innerHTML = `
+          <li class="lb-item"><span class="lb-name">💀 黃聖德 獲勝次數</span><span class="lb-score">${tttStats.aiWin || 0} 次</span></li>
+          <li class="lb-item"><span class="lb-name">🤝 雙方平手次數</span><span class="lb-score">${tttStats.draw || 0} 次</span></li>
+          <li class="lb-item"><span class="lb-name">🎉 挑戰者獲勝次數</span><span class="lb-score">${tttStats.humanWin || 0} 次</span></li>
+        `;
+
+        // 2. 渲染踩地雷最速榜 (秒數越少越前面)
+        const msArr = data.ms ? Object.values(data.ms) : [];
+        msArr.sort((a, b) => a.seconds - b.seconds);
+        const topMs = msArr.slice(0, 5);
+        const msEl = document.getElementById('lb-ms');
+        if (topMs.length === 0) {
+          msEl.innerHTML = '<li class="lb-empty">目前還沒人破關，快搶頭香！</li>';
+        } else {
+          msEl.innerHTML = topMs.map((item, i) => `
+            <li class="lb-item">
+              <span class="lb-rank">#${i + 1}</span>
+              <span class="lb-name">${escapeHTML(item.name)}</span>
+              <span class="lb-score">${item.seconds} 秒</span>
+            </li>
+          `).join('');
+        }
+
+        // 3. 渲染 2048 最高分榜 (分數越高越前面)
+        const gArr = data.g2048 ? Object.values(data.g2048) : [];
+        gArr.sort((a, b) => b.score - a.score);
+        const topG = gArr.slice(0, 5);
+        const gEl = document.getElementById('lb-2048');
+        if (topG.length === 0) {
+          gEl.innerHTML = '<li class="lb-empty">目前還沒有紀錄，快來挑戰！</li>';
+        } else {
+          gEl.innerHTML = topG.map((item, i) => `
+            <li class="lb-item">
+              <span class="lb-rank">#${i + 1}</span>
+              <span class="lb-name">${escapeHTML(item.name)}</span>
+              <span class="lb-score">${item.score} 分</span>
+            </li>
+          `).join('');
+        }
+      } catch (e) {}
+    }
+
     /* ================= 井字棋 AI 邏輯 ================= */
     let tttBoard = Array(9).fill('');
     let tttOver = false;
@@ -510,14 +732,20 @@
       if (result.winner) {
         tttOver = true;
         renderTTT(result.combo);
-        document.getElementById('ttt-status').textContent =
-          result.winner === AI ? '💀 快點回去讀電力系統' : '🎉 好耶回去讀電力系統';
+        if (result.winner === AI) {
+          document.getElementById('ttt-status').textContent = '💀 快點回去讀電力系統';
+          recordTTTResult('aiWin');
+        } else {
+          document.getElementById('ttt-status').textContent = '🎉 好耶回去讀電力系統';
+          recordTTTResult('humanWin');
+        }
         return true;
       }
       if (!tttBoard.includes('')) {
         tttOver = true;
         renderTTT();
         document.getElementById('ttt-status').textContent = '🤝 回去讀電力系統';
+        recordTTTResult('draw');
         return true;
       }
       renderTTT();
@@ -580,9 +808,26 @@
       }
     }
 
-    /* ================= 踩地雷邏輯 ================= */
+    /* ================= 踩地雷邏輯（含破關計時與排行榜） ================= */
     const rows = 9, cols = 9, totalMines = 10;
     let msBoard = [], msOver = false, flagMode = false, flagsPlaced = 0;
+    let msSeconds = 0, msTimerInterval = null, msStarted = false;
+
+    function stopMsTimer() {
+      if (msTimerInterval) {
+        clearInterval(msTimerInterval);
+        msTimerInterval = null;
+      }
+    }
+
+    function startMsTimerIfNeeded() {
+      if (msStarted || msOver) return;
+      msStarted = true;
+      msTimerInterval = setInterval(() => {
+        msSeconds++;
+        document.getElementById('ms-timer').textContent = msSeconds;
+      }, 1000);
+    }
 
     function toggleFlagMode() {
       flagMode = !flagMode;
@@ -597,10 +842,14 @@
     }
 
     function initMinesweeper() {
+      stopMsTimer();
       msBoard = [];
       msOver = false;
+      msStarted = false;
+      msSeconds = 0;
       flagsPlaced = 0;
       document.getElementById('mine-count').textContent = totalMines;
+      document.getElementById('ms-timer').textContent = '0';
       document.getElementById('ms-status').textContent = '電腦可右鍵插旗，手機可切換插旗模式';
       const boardEl = document.getElementById('ms-board');
       boardEl.innerHTML = '';
@@ -647,6 +896,7 @@
 
     function handleMsClick(r, c) {
       if (msOver) return;
+      startMsTimerIfNeeded();
       if (flagMode) {
         toggleFlag(r, c);
       } else {
@@ -656,6 +906,7 @@
 
     function toggleFlag(r, c) {
       if (msOver || msBoard[r][c].revealed) return;
+      startMsTimerIfNeeded();
       const cell = msBoard[r][c];
       cell.flagged = !cell.flagged;
       cell.el.textContent = cell.flagged ? '🚩' : '';
@@ -703,7 +954,10 @@
 
     function endMinesweeper(won) {
       msOver = true;
-      document.getElementById('ms-status').textContent = won ? '🎉 有獎勵：回去讀電力系統' : '💥 原神！！！啟動！！！ 嘿嘿嘿嘿嘿嘿嘿 我最喜歡玩原神啦 我是可莉玩家 ❤️ 你看，這是我新買的衣服 可莉 蹦蹦炸彈';
+      stopMsTimer();
+      document.getElementById('ms-status').textContent = won
+        ? `🎉 有獎勵：回去讀電力系統（耗時 ${msSeconds} 秒）`
+        : '💥 原神！！！啟動！！！ 嘿嘿嘿嘿嘿嘿嘿 我最喜歡玩原神啦 我是可莉玩家 ❤️ 你看，這是我新買的衣服 可莉 蹦蹦炸彈';
       if (!won) {
         for (let r = 0; r < rows; r++) {
           for (let c = 0; c < cols; c++) {
@@ -712,18 +966,23 @@
             }
           }
         }
+      } else {
+        const finalSec = Math.max(1, msSeconds);
+        setTimeout(() => submitMsTime(finalSec), 200);
       }
     }
 
-    /* ================= 2048 邏輯 ================= */
+    /* ================= 2048 邏輯（含結束排行榜登錄） ================= */
     let g2048Grid = [];
     let g2048Score = 0;
     let g2048Won = false;
+    let g2048Over = false;
 
     function init2048() {
       g2048Grid = Array.from({ length: 4 }, () => Array(4).fill(0));
       g2048Score = 0;
       g2048Won = false;
+      g2048Over = false;
       document.getElementById('g2048-score').textContent = '0';
       document.getElementById('g2048-status').textContent = '不要動祂會自己動';
       addRandom2048();
@@ -781,6 +1040,7 @@
     }
 
     function move2048(dir) {
+      if (g2048Over) return;
       const before = JSON.stringify(g2048Grid);
 
       if (dir === 'left') {
@@ -809,7 +1069,10 @@
         addRandom2048();
         render2048();
         if (is2048GameOver()) {
+          g2048Over = true;
           document.getElementById('g2048-status').textContent = '💀 腳麻嗎';
+          const finalScore = g2048Score;
+          setTimeout(() => submit2048Score(finalScore), 200);
         }
       }
     }
@@ -858,7 +1121,6 @@
     }, { passive: true });
 
     /* ================= 匿名聊天室（隨機變成 67 或 黃聖德，全班即時同步） ================= */
-    const FIREBASE_DB_URL = "https://eps-chat-50d94-default-rtdb.asia-southeast1.firebasedatabase.app";
     const anonId = "匿名#" + Math.floor(1000 + Math.random() * 9000);
     const prankOptions = ["67", "黃聖德"];
     let lastRenderedCount = -1;
@@ -867,7 +1129,7 @@
       const box = document.getElementById('chat-box');
       const item = document.createElement('div');
       item.className = 'chat-msg';
-      item.innerHTML = `<div class="chat-meta">${sender} ・ ${timeStr}</div><div class="chat-text">${text}</div>`;
+      item.innerHTML = `<div class="chat-meta">${sender} ・ ${timeStr}</div><div class="chat-text">${escapeHTML(text)}</div>`;
       box.appendChild(item);
       box.scrollTop = box.scrollHeight;
     }
@@ -882,7 +1144,7 @@
         lastRenderedCount = msgs.length;
         const box = document.getElementById('chat-box');
         box.innerHTML = '';
-        appendChatBubble('系統管理員', '置頂', '歡迎留言！這裡完全匿名，想說什麼都可以。');
+        appendChatBubble('系統管理員', '置頂', '歡迎提供意見(禁止刷黃聖德和67。');
         msgs.forEach(m => appendChatBubble(m.sender, m.time, m.text));
       } catch (e) {}
     }
@@ -916,12 +1178,14 @@
       }
     });
 
-    // 啟動所有元件，並每 3 秒自動同步一次大家的留言
+    // 啟動所有元件，並定時同步排行榜與聊天室
     startTTT(true);
     initMinesweeper();
     init2048();
+    loadLeaderboards();
     loadChatMessages();
     setInterval(loadChatMessages, 3000);
+    setInterval(loadLeaderboards, 10000);
   </script>
 
 </body>
