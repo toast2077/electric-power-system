@@ -552,7 +552,7 @@
       }[s]));
     }
 
-    /* ================= 筆記下載次數統計（存於已有權限的 leaderboard 節點下） ================= */
+    /* ================= 筆記下載次數統計 ================= */
     async function loadNoteDownloads() {
       try {
         const res = await fetch(`${FIREBASE_DB_URL}/leaderboard/noteDownloads.json`);
