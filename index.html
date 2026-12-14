@@ -443,7 +443,7 @@
     <a href="相序組抗1.pdf" target="_blank" rel="noopener noreferrer" class="btn">相序阻抗</a>
     <a href="非對稱故障.pdf" target="_blank" rel="noopener noreferrer" class="btn">非對稱故障</a>
 
-    <a href="https://github.com/toast2077/electric-power-system/releases/download/v1.0/note.exe" onclick="trackNoteDownload()" class="btn" style="background-color: #c92a2a;">⚡ 電力電子學和自動控制筆記.exe（已下載 <span id="note-dl-count">...</span> 次）</a>
+    <a href="https://github.com/toast2077/electric-power-system/releases/download/v1.0/note.exe" onclick="trackNoteDownload()" class="btn" style="background-color: #c92a2a;">⚡ 電力電子學和自動控制筆記.exe（已下載 <span id="note-dl-count">0</span> 次）</a>
   </div>
 
   <!-- 三遊戲並排區 -->
@@ -552,11 +552,12 @@
       }[s]));
     }
 
-    /* ================= 筆記下載次數統計 ================= */
+    /* ================= 筆記下載次數統計（存於已有權限的 leaderboard 節點下） ================= */
     async function loadNoteDownloads() {
       try {
-        const res = await fetch(`${FIREBASE_DB_URL}/stats/noteDownloads.json`);
-        const count = (await res.json()) || 0;
+        const res = await fetch(`${FIREBASE_DB_URL}/leaderboard/noteDownloads.json`);
+        const data = await res.json();
+        const count = (typeof data === 'number' && !isNaN(data)) ? data : 0;
         document.getElementById('note-dl-count').textContent = count;
       } catch (e) {
         document.getElementById('note-dl-count').textContent = '0';
@@ -569,10 +570,11 @@
       el.textContent = current + 1;
 
       try {
-        const res = await fetch(`${FIREBASE_DB_URL}/stats/noteDownloads.json`);
-        const latest = (await res.json()) || 0;
+        const res = await fetch(`${FIREBASE_DB_URL}/leaderboard/noteDownloads.json`);
+        const data = await res.json();
+        const latest = (typeof data === 'number' && !isNaN(data)) ? data : 0;
         const updated = latest + 1;
-        await fetch(`${FIREBASE_DB_URL}/stats/noteDownloads.json`, {
+        await fetch(`${FIREBASE_DB_URL}/leaderboard/noteDownloads.json`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(updated)
@@ -650,6 +652,11 @@
       try {
         const res = await fetch(`${FIREBASE_DB_URL}/leaderboard.json`);
         const data = (await res.json()) || {};
+
+        // 同步更新筆記下載次數
+        if (typeof data.noteDownloads === 'number' && !isNaN(data.noteDownloads)) {
+          document.getElementById('note-dl-count').textContent = data.noteDownloads;
+        }
 
         // 1. 渲染井字棋戰績
         const tttStats = data.ttt || { aiWin: 0, draw: 0, humanWin: 0 };
